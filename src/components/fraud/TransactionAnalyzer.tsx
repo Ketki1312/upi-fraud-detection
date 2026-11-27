@@ -62,6 +62,9 @@ export function TransactionAnalyzer() {
         throw new Error(`${msg}${detail}`);
       }
       setResult(data as TransactionAnalysisResponse);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("prediction-created", { detail: data }));
+      }
       toast.success("Analysis complete", { description: `Predicted: ${data.prediction === 1 ? "Fraud" : "Legitimate"} · risk ${data.risk_level}` });
     } catch (e2) {
       const msg = e2 instanceof Error ? e2.message : "Unknown error";

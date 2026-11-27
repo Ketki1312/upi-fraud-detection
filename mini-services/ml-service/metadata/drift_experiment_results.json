@@ -1,0 +1,78 @@
+[
+  {
+    "window": "Window 1 (Steps 1\u2013200)",
+    "step_range": "1\u2013200",
+    "total_transactions": 240199,
+    "fraud_rate": 0.0094,
+    "psi_metric": 0.0,
+    "drift_status": "STABLE",
+    "static_model": {
+      "f1_score": 0.9622,
+      "precision": 0.9381,
+      "recall": 0.9876
+    },
+    "adaptive_model": {
+      "f1_score": 0.9622,
+      "precision": 0.9381,
+      "recall": 0.9876,
+      "f1_improvement": 0.0
+    }
+  },
+  {
+    "window": "Window 2 (Steps 201\u2013400)",
+    "step_range": "201\u2013400",
+    "total_transactions": 342426,
+    "fraud_rate": 0.0065,
+    "psi_metric": 0.0046,
+    "drift_status": "STABLE",
+    "static_model": {
+      "f1_score": 0.9476,
+      "precision": 0.9094,
+      "recall": 0.9892
+    },
+    "adaptive_model": {
+      "f1_score": 0.9476,
+      "precision": 0.9094,
+      "recall": 0.9892,
+      "f1_improvement": 0.0
+    }
+  },
+  {
+    "window": "Window 3 (Steps 401\u2013600)",
+    "step_range": "401\u2013600",
+    "total_transactions": 49161,
+    "fraud_rate": 0.0434,
+    "psi_metric": 0.003,
+    "drift_status": "STABLE",
+    "static_model": {
+      "f1_score": 0.9918,
+      "precision": 0.9902,
+      "recall": 0.9934
+    },
+    "adaptive_model": {
+      "f1_score": 0.9918,
+      "precision": 0.9902,
+      "recall": 0.9934,
+      "f1_improvement": 0.0
+    }
+  },
+  {
+    "window": "Window 4 (Steps 601\u2013743)",
+    "step_range": "601\u2013743",
+    "total_transactions": 11867,
+    "fraud_rate": 0.1348,
+    "psi_metric": 0.016,
+    "drift_status": "STABLE",
+    "static_model": {
+      "f1_score": 0.9909,
+      "precision": 0.9968,
+      "recall": 0.985
+    },
+    "adaptive_model": {
+      "f1_score": 0.9909,
+      "precision": 0.9968,
+      "recall": 0.985,
+      "f1_improvement": 0.0
+    }
+  }
+]

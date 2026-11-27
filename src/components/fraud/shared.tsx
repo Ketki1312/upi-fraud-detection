@@ -100,58 +100,90 @@ export function EmptyState({
   );
 }
 
+export interface UseAsyncOptions {
+  pollIntervalMs?: number;
+  listenToEvents?: string[];
+}
+
 /**
- * useAsync — minimal async fetch hook with loading / error / data / retry.
+ * useAsync — async fetch hook with loading / error / data / retry / polling / event triggers.
  * `deps` is the dependency array for refetching.
  */
 export function useAsync<T>(
   fetcher: () => Promise<T>,
-  deps: unknown[]
+  deps: unknown[],
+  options?: UseAsyncOptions
 ): {
   data: T | null;
   loading: boolean;
   error: string | null;
-  refetch: () => void;
+  refetch: (silent?: boolean) => void;
 } {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
 
-  // Keep the latest fetcher in a ref so the effect doesn't re-run when
-  // the parent passes a new function identity each render.
   const fetcherRef = useRef(fetcher);
   useEffect(() => {
     fetcherRef.current = fetcher;
   });
+
+  const runFetcher = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    setError(null);
+    try {
+      const d = await fetcherRef.current();
+      setData(d);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unknown error");
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
-    // Wrap the work in an async function so setState calls happen inside
-    // promise callbacks (not synchronously in the effect body — that's the
-    // rule `react-hooks/set-state-in-effect`).
     const run = async () => {
-      // Yield to the microtask queue so setState calls below are not
-      // synchronous within the effect body.
       await Promise.resolve();
       if (cancelled) return;
-      setLoading(true);
-      setError(null);
-      try {
-        const d = await fetcherRef.current();
-        if (!cancelled) setData(d);
-      } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : "Unknown error");
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+      await runFetcher(tick > 0);
     };
     void run();
     return () => {
       cancelled = true;
     };
-  }, [...deps, tick]);
+  }, [...deps, tick, runFetcher]);
 
-  const refetch = useCallback(() => setTick((t) => t + 1), []);
+  // Periodic polling if configured
+  useEffect(() => {
+    if (!options?.pollIntervalMs || options.pollIntervalMs <= 0) return;
+    const id = setInterval(() => {
+      void runFetcher(true);
+    }, options.pollIntervalMs);
+    return () => clearInterval(id);
+  }, [options?.pollIntervalMs, runFetcher]);
+
+  // Global event listening (e.g. "prediction-created")
+  useEffect(() => {
+    if (!options?.listenToEvents || options.listenToEvents.length === 0) return;
+    const handler = () => {
+      void runFetcher(true);
+    };
+    for (const evt of options.listenToEvents) {
+      window.addEventListener(evt, handler);
+    }
+    return () => {
+      for (const evt of options.listenToEvents) {
+        window.removeEventListener(evt, handler);
+      }
+    };
+  }, [options?.listenToEvents, runFetcher]);
+
+  const refetch = useCallback((silent = false) => {
+    void runFetcher(silent);
+  }, [runFetcher]);
+
   return { data, loading, error, refetch };
 }
 

@@ -85,6 +85,9 @@ export function ScamMessageAnalyzer() {
         throw new Error(`${msg}${detail}`);
       }
       setResult(data as MessageAnalysisResponse);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("prediction-created", { detail: data }));
+      }
       toast.success("Message analyzed", {
         description: `Predicted: ${data.prediction === 1 ? "Scam" : "Legitimate"} · ${data.language_detected}`,
       });

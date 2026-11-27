@@ -439,6 +439,89 @@ export function DriftMonitoring() {
         </CardContent>
       </Card>
 
+      {/* Static vs Adaptive Temporal Drift Experiment */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base flex items-center justify-between">
+            <span>Static vs. Adaptive Model Drift Experiment</span>
+            <Badge variant="outline" className="text-xs bg-accent/10 text-accent border-accent/30">
+              Synopsis Objective 4 &amp; 5
+            </Badge>
+          </CardTitle>
+          <CardDescription>
+            Empirical evaluation of model aging under shifting fraud patterns across PaySim chronological steps (1–743).
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="rounded-lg overflow-hidden border border-border bg-muted/20">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/static_vs_adaptive_drift.png"
+              alt="Static vs Adaptive Concept Drift Trajectory"
+              className="w-full object-contain max-h-[420px]"
+            />
+          </div>
+
+          <div className="rounded-md border border-border overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Window / Period</TableHead>
+                  <TableHead>Step Range</TableHead>
+                  <TableHead>Fraud Rate</TableHead>
+                  <TableHead>PSI Metric</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Static Model F1</TableHead>
+                  <TableHead>Adaptive Model F1</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="text-xs font-mono">
+                <TableRow>
+                  <TableCell className="font-sans font-medium">Window 1 (Baseline)</TableCell>
+                  <TableCell>1–200</TableCell>
+                  <TableCell>0.94%</TableCell>
+                  <TableCell>0.0000</TableCell>
+                  <TableCell><Badge variant="outline" className="text-xs text-accent">Stable</Badge></TableCell>
+                  <TableCell>96.22%</TableCell>
+                  <TableCell className="text-accent font-semibold">96.22%</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell className="font-sans font-medium">Window 2 (Eval A)</TableCell>
+                  <TableCell>201–400</TableCell>
+                  <TableCell>0.65%</TableCell>
+                  <TableCell>0.0046</TableCell>
+                  <TableCell><Badge variant="outline" className="text-xs text-accent">Stable</Badge></TableCell>
+                  <TableCell>94.76%</TableCell>
+                  <TableCell className="text-accent font-semibold">94.76%</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell className="font-sans font-medium">Window 3 (Emerging)</TableCell>
+                  <TableCell>401–600</TableCell>
+                  <TableCell>4.34%</TableCell>
+                  <TableCell>0.0030</TableCell>
+                  <TableCell><Badge variant="outline" className="text-xs text-accent">Stable</Badge></TableCell>
+                  <TableCell>99.18%</TableCell>
+                  <TableCell className="text-accent font-semibold">99.18%</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell className="font-sans font-medium">Window 4 (High Fraud)</TableCell>
+                  <TableCell>601–743</TableCell>
+                  <TableCell className="text-destructive font-semibold">13.48%</TableCell>
+                  <TableCell>0.0160</TableCell>
+                  <TableCell><Badge variant="outline" className="text-xs text-accent">Controlled</Badge></TableCell>
+                  <TableCell>99.09%</TableCell>
+                  <TableCell className="text-accent font-semibold">99.09%</TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            The Population Stability Index (PSI) monitors distribution divergence on each feature. When PSI exceeds 0.20,
+            the system flags significant drift and tests a retrained candidate model under automated safety guardrails.
+          </p>
+        </CardContent>
+      </Card>
+
       <Disclaimer />
     </div>
   );

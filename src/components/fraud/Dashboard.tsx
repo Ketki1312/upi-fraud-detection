@@ -1,11 +1,17 @@
 "use client";
 
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
   AlertTriangle,
   MessageSquareWarning,
   ShieldCheck,
   TrendingUp,
+  RefreshCw,
+  Play,
+  Square,
+  Radio,
+  Zap,
 } from "lucide-react";
 
 import {
@@ -16,6 +22,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import {
   Table,
   TableBody,
@@ -93,14 +101,113 @@ const KPI_CARDS = [
   },
 ] as const;
 
+// Stream simulation pool with diverse real-world UPI transactions and messages
+const SIMULATION_POOL = [
+  {
+    type: "tx",
+    payload: {
+      step: 420,
+      type: "TRANSFER",
+      amount: 145000.0,
+      oldbalanceOrg: 145000.0,
+      newbalanceOrig: 0.0,
+      oldbalanceDest: 0.0,
+      newbalanceDest: 145000.0,
+    },
+    label: "Large Account-Drain Transfer (₹1,45,000)",
+  },
+  {
+    type: "msg",
+    payload: {
+      text: "URGENT: Bijli connection aaj raat 9 baje cut ho jayega. Turant is link pe bill pay karein: bit.ly/mseb-bill",
+      language: "hinglish",
+    },
+    label: "Hinglish Electricity Disconnection Scam",
+  },
+  {
+    type: "tx",
+    payload: {
+      step: 420,
+      type: "PAYMENT",
+      amount: 450.0,
+      oldbalanceOrg: 12500.0,
+      newbalanceOrig: 12050.0,
+      oldbalanceDest: 45000.0,
+      newbalanceDest: 45450.0,
+    },
+    label: "Normal Grocery P2M Payment (₹450)",
+  },
+  {
+    type: "msg",
+    payload: {
+      text: "बधाई हो! आपका ₹2500 कैशबैक स्वीकृत हुआ है। पैसे प्राप्त करने के लिए तुरंत यह QR कोड स्कैन करें।",
+      language: "hi",
+    },
+    label: "Hindi UPI QR Cashback Scam",
+  },
+  {
+    type: "tx",
+    payload: {
+      step: 421,
+      type: "CASH_OUT",
+      amount: 85000.0,
+      oldbalanceOrg: 90000.0,
+      newbalanceOrig: 5000.0,
+      oldbalanceDest: 2000.0,
+      newbalanceDest: 87000.0,
+    },
+    label: "Suspicious Cash-out Velocity (₹85,000)",
+  },
+  {
+    type: "msg",
+    payload: {
+      text: "Dear Customer, 482910 is your OTP for transaction at Amazon for Rs 899. Never share OTP with anyone.",
+      language: "en",
+    },
+    label: "Legitimate Bank OTP Alert",
+  },
+  {
+    type: "tx",
+    payload: {
+      step: 421,
+      type: "TRANSFER",
+      amount: 490000.0,
+      oldbalanceOrg: 500000.0,
+      newbalanceOrig: 10000.0,
+      oldbalanceDest: 0.0,
+      newbalanceDest: 49000.0,
+    },
+    label: "Mule Account Funneling Transfer (₹4,90,000)",
+  },
+  {
+    type: "msg",
+    payload: {
+      text: "Aapka order deliver ho gaya hai. Delivery partner ko 5 star rating dein. Dhanyawad!",
+      language: "hinglish",
+    },
+    label: "Hinglish Order Delivery Confirmation",
+  },
+];
+
 export function Dashboard() {
+  const [liveSync, setLiveSync] = useState(true);
+  const [isSimulating, setIsSimulating] = useState(false);
+  const [simCount, setSimCount] = useState(0);
+  const [lastStreamEvent, setLastStreamEvent] = useState<string | null>(null);
+  const simIndexRef = useRef(0);
+  const simIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
   const summaryAsync = useAsync<DashboardSummary>(
     async () => {
       const res = await fetch("/api/v1/dashboard/summary", { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return (await res.json()) as DashboardSummary;
     },
-    []
+    [],
+    {
+      pollIntervalMs: liveSync ? 3000 : undefined,
+      listenToEvents: ["prediction-created"],
+    }
   );
 
   const trendsAsync = useAsync<TrendsResponse>(
@@ -109,8 +216,74 @@ export function Dashboard() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return (await res.json()) as TrendsResponse;
     },
-    []
+    [],
+    {
+      pollIntervalMs: liveSync ? 6000 : undefined,
+      listenToEvents: ["prediction-created"],
+    }
   );
+
+  // Manual refresh helper
+  const handleManualRefresh = () => {
+    summaryAsync.refetch(false);
+    trendsAsync.refetch(false);
+    toast.info("Dashboard refreshed", { description: "Loaded latest predictions from database." });
+  };
+
+  // Real-time stream simulator engine
+  const startSimulation = useCallback(() => {
+    if (simIntervalRef.current) return;
+    setIsSimulating(true);
+    toast.success("Real-Time Stream Simulation Started", {
+      description: "Injecting live UPI transactions and multilingual messages every 3 seconds...",
+    });
+
+    const runSimStep = async () => {
+      const item = SIMULATION_POOL[simIndexRef.current % SIMULATION_POOL.length];
+      simIndexRef.current += 1;
+
+      try {
+        const endpoint = item.type === "tx" ? "/api/v1/transactions/analyze" : "/api/v1/messages/analyze";
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(item.payload),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setSimCount((c) => c + 1);
+          setLastStreamEvent(`${item.label} → ${data.risk_level || (data.prediction === 1 ? "FLAGGED" : "CLEARED")}`);
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("prediction-created", { detail: data }));
+          }
+        }
+      } catch (err) {
+        console.error("Simulation ingest error:", err);
+      }
+    };
+
+    // Run first step immediately, then on interval
+    void runSimStep();
+    simIntervalRef.current = setInterval(runSimStep, 3000);
+  }, []);
+
+  const stopSimulation = useCallback(() => {
+    if (simIntervalRef.current) {
+      clearInterval(simIntervalRef.current);
+      simIntervalRef.current = null;
+    }
+    setIsSimulating(false);
+    toast.info("Stream Simulation Paused");
+  }, []);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (simIntervalRef.current) {
+        clearInterval(simIntervalRef.current);
+      }
+    };
+  }, []);
 
   const summary = summaryAsync.data;
   const trends = trendsAsync.data;
@@ -164,13 +337,97 @@ export function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-semibold text-foreground">Dashboard</h2>
-        <p className="text-sm text-muted-foreground">
-          Live KPIs and trends from real Prisma predictions + real ML service metadata.
-          All numbers come from API responses — none are hardcoded.
-        </p>
+      {/* Top Header with Live Real-Time Controls */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
+            Dashboard
+            {liveSync ? (
+              <span className="flex items-center gap-1.5 rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-medium text-accent">
+                <span className="size-2 animate-pulse rounded-full bg-accent" />
+                Live Sync (3s)
+              </span>
+            ) : (
+              <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                Sync Paused
+              </span>
+            )}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Real-time KPIs and trends from live Prisma predictions + ML microservice inference.
+          </p>
+        </div>
+
+        {/* Live Controls */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setLiveSync(!liveSync)}
+            className="text-xs"
+            title="Toggle automatic background polling"
+          >
+            <Radio className={cn("size-3.5 mr-1.5", liveSync ? "text-accent animate-pulse" : "text-muted-foreground")} />
+            {liveSync ? "Auto-Refresh: ON" : "Auto-Refresh: OFF"}
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleManualRefresh}
+            disabled={summaryAsync.loading}
+            className="text-xs"
+            title="Refresh dashboard immediately"
+          >
+            <RefreshCw className={cn("size-3.5 mr-1.5", summaryAsync.loading && "animate-spin")} />
+            Refresh
+          </Button>
+
+          {isSimulating ? (
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={stopSimulation}
+              className="text-xs font-semibold shadow-sm"
+            >
+              <Square className="size-3.5 mr-1.5 fill-current" />
+              Stop Stream ({simCount})
+            </Button>
+          ) : (
+            <Button
+              variant="default"
+              size="sm"
+              onClick={startSimulation}
+              className="text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+            >
+              <Play className="size-3.5 mr-1.5 fill-current" />
+              Simulate Live Stream
+            </Button>
+          )}
+        </div>
       </div>
+
+      {/* Streaming Banner when Active */}
+      {isSimulating && (
+        <Card className="border-accent/40 bg-accent/10 animate-in fade-in duration-300">
+          <CardContent className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between text-xs sm:text-sm">
+            <div className="flex items-center gap-2 text-foreground font-medium">
+              <Zap className="size-4 text-accent animate-bounce" />
+              <span>Real-Time Ingestion Active: Streaming live transactions & multilingual messages...</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <Badge variant="outline" className="bg-background/80 font-mono text-xs">
+                Injected: {simCount} events
+              </Badge>
+              {lastStreamEvent && (
+                <span className="text-muted-foreground truncate max-w-xs text-xs font-mono">
+                  {lastStreamEvent}
+                </span>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* KPI row */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -178,7 +435,7 @@ export function Dashboard() {
           const Icon = k.icon;
           const value = kpis[k.id] ?? "—";
           return (
-            <Card key={k.id}>
+            <Card key={k.id} className="transition-all hover:border-primary/40">
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between">
                   <CardDescription className="text-xs uppercase tracking-wider">
@@ -188,8 +445,8 @@ export function Dashboard() {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className={cn("text-2xl font-bold tabular-nums", k.color)}>
-                  {summaryAsync.loading ? "…" : value}
+                <div className={cn("text-2xl font-bold tabular-nums tracking-tight", k.color)}>
+                  {value}
                 </div>
               </CardContent>
             </Card>
@@ -220,13 +477,16 @@ export function Dashboard() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Risk distribution</CardTitle>
+            <CardTitle className="text-base flex items-center justify-between">
+              <span>Risk distribution</span>
+              <span className="text-xs font-normal text-muted-foreground">Live Prisma breakdown</span>
+            </CardTitle>
             <CardDescription>
-              Predictions grouped by risk level (from Prisma).
+              Predictions grouped by risk level (Low, Medium, High, Critical).
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {summaryAsync.loading ? (
+            {summaryAsync.loading && !summary ? (
               <LoadingState rows={2} />
             ) : summary && (summary.risk_distribution.low + summary.risk_distribution.medium + summary.risk_distribution.high + summary.risk_distribution.critical) > 0 ? (
               <SimplePieChart data={riskPie} height={260} formatValue={fmtNumber} />
@@ -238,13 +498,16 @@ export function Dashboard() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Language distribution</CardTitle>
+            <CardTitle className="text-base flex items-center justify-between">
+              <span>Language distribution</span>
+              <span className="text-xs font-normal text-muted-foreground">Scam message detection</span>
+            </CardTitle>
             <CardDescription>
-              Predictions grouped by detected language (from Prisma).
+              Predictions grouped by detected language (English, Hindi, Hinglish).
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {summaryAsync.loading ? (
+            {summaryAsync.loading && !summary ? (
               <LoadingState rows={2} />
             ) : summary && summary.language_distribution.length > 0 ? (
               <SimplePieChart data={langPie} height={260} formatValue={fmtNumber} />

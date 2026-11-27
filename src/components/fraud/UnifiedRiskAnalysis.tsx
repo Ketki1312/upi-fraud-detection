@@ -76,6 +76,9 @@ export function UnifiedRiskAnalysis() {
         throw new Error(`${m}${d}`);
       }
       setResult(data as RiskAnalysisResponse);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("prediction-created", { detail: data }));
+      }
       toast.success("Unified risk computed", {
         description: `Score: ${Math.round(data.unified_risk_score)} · ${data.risk_level} (${data.fusion_method})`,
       });

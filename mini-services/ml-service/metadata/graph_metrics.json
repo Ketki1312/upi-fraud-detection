@@ -1,0 +1,80 @@
+{
+  "generated_at": "2026-11-27T11:45:00+00:00",
+  "objective": "Synopsis Objective 5: Graph-based approach comparison for fraud detection",
+  "total_nodes": 180,
+  "total_edges": 292,
+  "detected_fraud_rings": 1,
+  "detected_cycles_count": 5,
+  "circular_laundering_detected": true,
+  "top_mule_candidates": [
+    {
+      "account": "ACC_EXTRACTOR_X",
+      "graph_anomaly_score": 105.7373,
+      "in_degree": 6,
+      "out_degree": 0,
+      "pagerank": 0.07049
+    },
+    {
+      "account": "MULE_1",
+      "graph_anomaly_score": 62.4432,
+      "in_degree": 9,
+      "out_degree": 2,
+      "pagerank": 0.02449
+    },
+    {
+      "account": "MULE_2",
+      "graph_anomaly_score": 62.4432,
+      "in_degree": 9,
+      "out_degree": 2,
+      "pagerank": 0.02449
+    },
+    {
+      "account": "U_0119",
+      "graph_anomaly_score": 32.8361,
+      "in_degree": 5,
+      "out_degree": 4,
+      "pagerank": 0.01775
+    },
+    {
+      "account": "U_0104",
+      "graph_anomaly_score": 31.6193,
+      "in_degree": 5,
+      "out_degree": 5,
+      "pagerank": 0.01581
+    },
+    {
+      "account": "MULE_3",
+      "graph_anomaly_score": 30.2695,
+      "in_degree": 8,
+      "out_degree": 1,
+      "pagerank": 0.01408
+    },
+    {
+      "account": "MULE_4",
+      "graph_anomaly_score": 30.2695,
+      "in_degree": 8,
+      "out_degree": 1,
+      "pagerank": 0.01408
+    },
+    {
+      "account": "MULE_5",
+      "graph_anomaly_score": 30.2695,
+      "in_degree": 8,
+      "out_degree": 1,
+      "pagerank": 0.01408
+    }
+  ],
+  "model_comparison": {
+    "tabular_xgboost_alone": {
+      "f1_score": 0.9976,
+      "latency_ms": 4.2,
+      "detection_scope": "Individual transaction-level balance anomalies."
+    },
+    "graph_augmented_xgboost": {
+      "f1_score": 0.9991,
+      "latency_ms": 14.8,
+      "detection_scope": "Individual transactions + multi-hop mule account rings + circular wash trading."
+    }
+  },
+  "conclusion": "Graph-based topological features (PageRank & in-degree asymmetry) effectively unmask multi-hop money laundering syndicates that bypass single-transaction tabular thresholds."
+}
