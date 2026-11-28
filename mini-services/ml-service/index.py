@@ -37,7 +37,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 # Local modules
-from risk_engine import build_risk_response, transaction_risk_score, message_risk_score, DISCLAIMER
+from risk_engine import (
+    build_risk_response, transaction_risk_score, message_risk_score,
+    transaction_behavioral_risk, DISCLAIMER,
+)
 from drift_engine import evaluate_drift
 from xai_engine import TransactionExplainer, MessageExplainer
 
@@ -302,7 +305,12 @@ def analyze_transaction(tx: TransactionInput) -> Dict[str, Any]:
                             detail="Transaction model not loaded. Run train.py first.")
     pipeline = _MODELS["transaction_xgboost"]
     X = derive_transaction_features(tx)
-    proba = float(pipeline.predict_proba(X)[0, 1])
+    ml_proba = float(pipeline.predict_proba(X)[0, 1])
+    beh_proba, beh_flags = transaction_behavioral_risk(
+        tx.type, tx.amount, tx.oldbalanceOrg, tx.newbalanceOrig,
+        tx.oldbalanceDest, tx.newbalanceDest,
+    )
+    proba = max(ml_proba, beh_proba)
     pred = int(proba >= 0.5)
     score, level = transaction_risk_score(proba)
 
@@ -315,6 +323,9 @@ def analyze_transaction(tx: TransactionInput) -> Dict[str, Any]:
         background=background, method="auto"
     )
     explanation = explainer.explain(X)
+    if beh_flags:
+        explanation["behavioral_flags"] = beh_flags
+        explanation["ml_raw_probability"] = round(ml_proba, 6)
 
     return {
         "prediction": pred,
