@@ -37,7 +37,7 @@ export function deriveTransactionFeatures(tx: TransactionInput): Record<string, 
   const oldDest = Number(tx.oldbalanceDest) || 0;
   const newDest = Number(tx.newbalanceDest) || 0;
   return {
-    orig_balance_change: newOrg - oldOrg,
+    orig_balance_change: oldOrg - newOrg,
     dest_balance_change: newDest - oldDest,
     amount_to_orig_balance: oldOrg ? amount / oldOrg : 0,
     amount_to_dest_balance: oldDest ? amount / oldDest : 0,

@@ -203,8 +203,8 @@ def derive_transaction_features(tx: TransactionInput) -> pd.DataFrame:
         "oldbalanceDest": float(tx.oldbalanceDest),
         "newbalanceDest": float(tx.newbalanceDest),
     }
-    # Derived balance-change features
-    feat["orig_balance_change"] = feat["newbalanceOrig"] - feat["oldbalanceOrg"]
+    # Derived balance-change features (must match PaySim preprocessing: old - new for sender)
+    feat["orig_balance_change"] = feat["oldbalanceOrg"] - feat["newbalanceOrig"]
     feat["dest_balance_change"] = feat["newbalanceDest"] - feat["oldbalanceDest"]
     feat["amount_to_orig_balance"] = (
         feat["amount"] / feat["oldbalanceOrg"]
